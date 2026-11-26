@@ -9,6 +9,8 @@ import GrowthAreaChartWidget from './components/GrowthAreaChartWidget';
 import TopExtensionsWidget from './components/TopExtensionsWidget';
 import LicenseTable from './components/LicenseTable';
 import FolderManager from './components/FolderManager';
+import ResellerManager from './components/ResellerManager';
+import AdminSettingsModal from './components/AdminSettingsModal';
 import CreateLicenseModal from './components/CreateLicenseModal';
 import BulkGenerateModal from './components/BulkGenerateModal';
 import EditLicenseModal from './components/EditLicenseModal';
@@ -28,7 +30,8 @@ import {
   createFolder,
   updateFolder,
   deleteFolder,
-  revokeDeviceFromLicense
+  revokeDeviceFromLicense,
+  getAllResellers
 } from './services/licenseService';
 
 function DashboardContent() {
@@ -36,10 +39,19 @@ function DashboardContent() {
     return sessionStorage.getItem('ls_admin_auth') === 'true';
   });
 
+  const [userRole, setUserRole] = useState(() => {
+    return sessionStorage.getItem('ls_user_role') || 'admin';
+  });
+
+  const [userName, setUserName] = useState(() => {
+    return sessionStorage.getItem('ls_user_name') || 'Joy Dev';
+  });
+
   const [activeTab, setActiveTab] = useState('dashboard');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [licenses, setLicenses] = useState([]);
   const [folders, setFolders] = useState([]);
+  const [resellers, setResellers] = useState([]);
   const [selectedFolderFilter, setSelectedFolderFilter] = useState('all');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -51,6 +63,7 @@ function DashboardContent() {
   const [isBulkOpen, setIsBulkOpen] = useState(false);
   const [isTesterOpen, setIsTesterOpen] = useState(false);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [editingLicense, setEditingLicense] = useState(null);
   const [viewingDevicesLicense, setViewingDevicesLicense] = useState(null);
 
@@ -65,12 +78,14 @@ function DashboardContent() {
   const loadData = async () => {
     try {
       setIsRefreshing(true);
-      const [licensesData, foldersData] = await Promise.all([
+      const [licensesData, foldersData, resellersData] = await Promise.all([
         getAllLicenses(),
-        getAllFolders()
+        getAllFolders(),
+        getAllResellers()
       ]);
       setLicenses(licensesData);
       setFolders(foldersData);
+      setResellers(resellersData);
     } catch (err) {
       console.error(err);
       showToast('Error loading data: ' + err.message, 'error');
@@ -192,11 +207,22 @@ function DashboardContent() {
 
   const handleLogout = () => {
     sessionStorage.removeItem('ls_admin_auth');
+    sessionStorage.removeItem('ls_user_role');
+    sessionStorage.removeItem('ls_user_name');
+    sessionStorage.removeItem('ls_reseller_data');
     setIsAuthenticated(false);
   };
 
   if (!isAuthenticated) {
-    return <LoginGate onAuthenticated={() => setIsAuthenticated(true)} />;
+    return (
+      <LoginGate
+        onAuthenticated={() => {
+          setIsAuthenticated(true);
+          setUserRole(sessionStorage.getItem('ls_user_role') || 'admin');
+          setUserName(sessionStorage.getItem('ls_user_name') || 'Joy Dev');
+        }}
+      />
+    );
   }
 
   const activeCount = licenses.filter(l => l.status === 'ACTIVE').length;
@@ -208,6 +234,7 @@ function DashboardContent() {
       case 'licenses': return 'License Management';
       case 'folders': return 'Folders & Landing Pages';
       case 'devices': return 'Active Devices';
+      case 'resellers': return 'Resellers & Agency Management';
       case 'extensions': return 'Supported Extensions';
       case 'analytics': return 'Usage Analytics';
       default: return 'Dashboard';
@@ -239,6 +266,9 @@ function DashboardContent() {
         activeCount={activeCount}
         folderCount={folders.length}
         deviceCount={totalDevices}
+        resellerCount={resellers.length}
+        userRole={userRole}
+        userName={userName}
         onOpenCreate={() => {
           setCreateDefaultFolderId(null);
           setIsCreateOpen(true);
@@ -246,6 +276,7 @@ function DashboardContent() {
         onOpenBulk={() => setIsBulkOpen(true)}
         onOpenTester={() => setIsTesterOpen(true)}
         onOpenGuide={() => setIsGuideOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         onLogout={handleLogout}
         isMobileOpen={isMobileMenuOpen}
         onCloseMobile={() => setIsMobileMenuOpen(false)}
@@ -412,6 +443,16 @@ function DashboardContent() {
             </div>
           )}
 
+          {/* Tab: Resellers & Agency Partners */}
+          {activeTab === 'resellers' && (
+            <ResellerManager
+              resellers={resellers}
+              licenses={licenses}
+              onRefresh={loadData}
+              showToast={showToast}
+            />
+          )}
+
           {/* Tab: Extensions */}
           {activeTab === 'extensions' && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-fadeIn">
@@ -483,6 +524,15 @@ function DashboardContent() {
       <SetupGuideModal
         isOpen={isGuideOpen}
         onClose={() => setIsGuideOpen(false)}
+      />
+
+      <AdminSettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        onUpdated={(auth) => {
+          setUserName(auth.name || 'Joy Dev');
+          showToast('Admin Profile ও লগইন সেটিংস আপডেট হয়েছে!');
+        }}
       />
     </div>
   );

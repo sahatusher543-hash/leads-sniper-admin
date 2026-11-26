@@ -11,7 +11,9 @@ import {
   LogOut,
   UserCheck,
   Sparkles,
-  X
+  X,
+  Store,
+  Settings
 } from 'lucide-react';
 
 export default function Sidebar({
@@ -21,22 +23,35 @@ export default function Sidebar({
   activeCount,
   folderCount = 0,
   deviceCount,
+  resellerCount = 0,
+  userRole = 'admin',
+  userName = 'Joy Dev',
   onOpenCreate,
   onOpenBulk,
   onOpenTester,
   onOpenGuide,
+  onOpenSettings,
   onLogout,
   isMobileOpen = false,
   onCloseMobile
 }) {
-  const menuItems = [
+  const baseMenuItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'licenses', label: 'Licenses', icon: KeyRound, badge: activeCount },
     { id: 'folders', label: 'Folders & Pages', icon: FolderKanban, badge: folderCount },
     { id: 'devices', label: 'Devices', icon: Smartphone, badge: deviceCount },
-    { id: 'extensions', label: 'Extensions', icon: Layers },
-    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   ];
+
+  if (userRole === 'admin') {
+    baseMenuItems.push({ id: 'resellers', label: 'Resellers & Agency', icon: Store, badge: resellerCount });
+  }
+
+  baseMenuItems.push(
+    { id: 'extensions', label: 'Extensions', icon: Layers },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 }
+  );
+
+  const menuItems = baseMenuItems;
 
   const handleSelectTab = (id) => {
     setActiveTab(id);
@@ -170,14 +185,23 @@ export default function Sidebar({
           <span>Log Out</span>
         </button>
 
-        <div className="flex items-center gap-3 p-2 rounded-xl bg-[#202127]">
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-amber-400 to-indigo-500 flex items-center justify-center font-bold text-white text-xs shrink-0 shadow-inner">
-            JD
+        <div
+          onClick={onOpenSettings}
+          className="flex items-center justify-between p-2 rounded-xl bg-[#202127] hover:bg-[#282a32] cursor-pointer transition-all border border-transparent hover:border-slate-700"
+          title="আইডি ও পাসওয়ার্ড পরিবর্তন করুন"
+        >
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-400 to-indigo-500 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-inner">
+              {userName ? userName.slice(0, 2).toUpperCase() : 'JD'}
+            </div>
+            <div className="overflow-hidden">
+              <div className="text-xs font-bold text-white truncate">{userName || 'Joy Dev'}</div>
+              <div className="text-[10px] text-slate-400 truncate">
+                {userRole === 'reseller' ? 'Reseller Partner' : 'Super Administrator'}
+              </div>
+            </div>
           </div>
-          <div className="overflow-hidden">
-            <div className="text-xs font-bold text-white truncate">Joy Dev</div>
-            <div className="text-[10px] text-slate-400 truncate">Administrator</div>
-          </div>
+          <Settings className="w-3.5 h-3.5 text-slate-400 hover:text-white shrink-0" />
         </div>
       </div>
     </div>

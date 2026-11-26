@@ -44,8 +44,15 @@ export async function getAllLicenses() {
   const now = Date.now();
 
   for (const docSnap of snap.docs) {
-    // Skip folder documents stored in the same collection
-    if (docSnap.id.startsWith('FOLDER_') || docSnap.data().isFolder) {
+    // Skip folder, reseller, and settings documents stored in the same collection
+    if (
+      docSnap.id.startsWith('FOLDER_') ||
+      docSnap.id.startsWith('RESELLER_') ||
+      docSnap.id.startsWith('SETTINGS_') ||
+      docSnap.data().isFolder ||
+      docSnap.data().isReseller ||
+      docSnap.data().isAuthDoc
+    ) {
       continue;
     }
 
@@ -309,3 +316,117 @@ export async function simulateValidateLicense(key, extension = 'all', deviceId =
     license: data
   };
 }
+
+// ================= ADMIN AUTH & CREDENTIALS =================
+export async function getAdminAuthSettings() {
+  try {
+    const docRef = doc(db, LICENSES_COLLECTION, 'SETTINGS_ADMIN_AUTH');
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      return snap.data();
+    }
+  } catch (err) {
+    console.warn('Could not read admin auth from Firestore, using default:', err);
+  }
+  return {
+    username: localStorage.getItem('ls_admin_username') || 'admin',
+    password: localStorage.getItem('ls_admin_passcode') || 'leadsniper@admin2026',
+    name: localStorage.getItem('ls_admin_name') || 'Joy Dev'
+  };
+}
+
+export async function updateAdminAuthSettings({ username, password, name }) {
+  const payload = {
+    username: (username || 'admin').trim(),
+    password: (password || 'leadsniper@admin2026').trim(),
+    name: name?.trim() || 'Joy Dev',
+    updatedAt: new Date().toISOString(),
+    isAuthDoc: true
+  };
+  localStorage.setItem('ls_admin_username', payload.username);
+  localStorage.setItem('ls_admin_passcode', payload.password);
+  localStorage.setItem('ls_admin_name', payload.name);
+
+  try {
+    const docRef = doc(db, LICENSES_COLLECTION, 'SETTINGS_ADMIN_AUTH');
+    await setDoc(docRef, payload, { merge: true });
+  } catch (err) {
+    console.warn('Could not save auth to Firestore, saved to localStorage only:', err);
+  }
+  return payload;
+}
+
+// ================= RESELLER / SUB-ADMIN MANAGEMENT =================
+export async function getAllResellers() {
+  try {
+    const colRef = collection(db, LICENSES_COLLECTION);
+    const snap = await getDocs(colRef);
+    const resellers = [];
+    snap.forEach(docSnap => {
+      const d = docSnap.data();
+      if (docSnap.id.startsWith('RESELLER_') || d.isReseller || d.type === 'RESELLER') {
+        resellers.push({
+          id: d.id || docSnap.id.replace(/^RESELLER_/, ''),
+          docId: docSnap.id,
+          ...d
+        });
+      }
+    });
+    return resellers.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  } catch (err) {
+    console.error('Error fetching resellers:', err);
+    return [];
+  }
+}
+
+export async function createReseller(data) {
+  const cleanId = (data.username || data.name || 'reseller')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .slice(0, 20) + '-' + Math.random().toString(36).slice(2, 6);
+
+  const docId = `RESELLER_${cleanId}`;
+  const docRef = doc(db, LICENSES_COLLECTION, docId);
+  const resellerData = {
+    id: cleanId,
+    docId: docId,
+    isReseller: true,
+    type: 'RESELLER',
+    name: data.name || 'New Reseller',
+    brandName: data.brandName || data.name || 'Reseller Portal',
+    username: (data.username || '').trim().toLowerCase(),
+    password: (data.password || '').trim(),
+    quota: Number(data.quota) || 50,
+    createdCount: 0,
+    allowedProducts: data.allowedProducts || 'all',
+    status: data.status || 'ACTIVE',
+    notes: data.notes || '',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+
+  await setDoc(docRef, resellerData);
+  return resellerData;
+}
+
+export async function updateReseller(resellerId, updates) {
+  const docId = resellerId.startsWith('RESELLER_') ? resellerId : `RESELLER_${resellerId}`;
+  const docRef = doc(db, LICENSES_COLLECTION, docId);
+  const payload = {
+    ...updates,
+    isReseller: true,
+    type: 'RESELLER',
+    updatedAt: new Date().toISOString()
+  };
+  await updateDoc(docRef, payload);
+  return true;
+}
+
+export async function deleteReseller(resellerId) {
+  const docId = resellerId.startsWith('RESELLER_') ? resellerId : `RESELLER_${resellerId}`;
+  const docRef = doc(db, LICENSES_COLLECTION, docId);
+  await deleteDoc(docRef);
+  return true;
+}
+

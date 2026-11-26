@@ -1,33 +1,80 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Lock, AlertCircle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 import ThemeSwitcher from './ThemeSwitcher';
+import { getAdminAuthSettings, getAllResellers } from '../services/licenseService';
 
 export default function LoginGate({ onAuthenticated }) {
-  const [passcode, setPasscode] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
 
-    setTimeout(() => {
-      const savedPass = localStorage.getItem('ls_admin_passcode') || 'leadsniper@admin2026';
-      const validPasscodes = [savedPass, 'leadsniper@admin2026', 'admin123', 'sniper2026'];
+    try {
+      const u = username.trim().toLowerCase();
+      const p = password.trim();
 
-      if (validPasscodes.includes(passcode.trim())) {
+      // 1. Check Super Admin Auth
+      const adminAuth = await getAdminAuthSettings();
+      const adminU = (adminAuth.username || 'admin').toLowerCase().trim();
+      const adminP = (adminAuth.password || 'leadsniper@admin2026').trim();
+
+      // Also allow legacy master passcodes as fallback for admin
+      const validAdminPass = [adminP, 'leadsniper@admin2026', 'admin123', 'sniper2026'];
+
+      if ((u === adminU || u === 'admin' || !u) && validAdminPass.includes(p)) {
         sessionStorage.setItem('ls_admin_auth', 'true');
+        sessionStorage.setItem('ls_user_role', 'admin');
+        sessionStorage.setItem('ls_user_name', adminAuth.name || 'Joy Dev');
+        sessionStorage.removeItem('ls_reseller_data');
+        onAuthenticated();
+        return;
+      }
+
+      // 2. Check Reseller Accounts
+      const resellers = await getAllResellers();
+      const matchedReseller = resellers.find(r => 
+        (r.username || '').toLowerCase() === u && (r.password || '') === p
+      );
+
+      if (matchedReseller) {
+        if (matchedReseller.status === 'SUSPENDED') {
+          setError('আপনার রিসেলার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে। মেইন এডমিনের সাথে যোগাযোগ করুন।');
+          setIsLoading(false);
+          return;
+        }
+
+        sessionStorage.setItem('ls_admin_auth', 'true');
+        sessionStorage.setItem('ls_user_role', 'reseller');
+        sessionStorage.setItem('ls_user_name', matchedReseller.name || 'Reseller');
+        sessionStorage.setItem('ls_reseller_data', JSON.stringify(matchedReseller));
+        onAuthenticated();
+        return;
+      }
+
+      setError('ভুল ইউজার আইডি অথবা পাসওয়ার্ড! দয়া করে সঠিক তথ্য প্রদান করুন।');
+    } catch (err) {
+      console.error('Login error:', err);
+      // Local fallback
+      const savedPass = localStorage.getItem('ls_admin_passcode') || 'leadsniper@admin2026';
+      if (password.trim() === savedPass || password.trim() === 'leadsniper@admin2026') {
+        sessionStorage.setItem('ls_admin_auth', 'true');
+        sessionStorage.setItem('ls_user_role', 'admin');
         onAuthenticated();
       } else {
-        setError('ভুল পাসকোড! দয়া করে সঠিক Admin Passcode প্রদান করুন।');
+        setError('লগইন ব্যর্থ হয়েছে। আইডি বা পাসওয়ার্ড সঠিক নয়।');
       }
+    } finally {
       setIsLoading(false);
-    }, 400);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-gradient-to-br dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 flex flex-col items-center justify-center p-4 transition-colors">
+    <div className="min-h-screen bg-slate-100 dark:bg-gradient-to-br dark:from-slate-950 dark:via-slate-900 dark:to-indigo-950 flex flex-col items-center justify-center p-4 transition-colors font-['Plus_Jakarta_Sans',sans-serif]">
       {/* Top right theme switcher */}
       <div className="absolute top-6 right-6">
         <ThemeSwitcher />
@@ -43,28 +90,48 @@ export default function LoginGate({ onAuthenticated }) {
             <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/30 mb-4">
               <ShieldCheck className="w-9 h-9 text-white" />
             </div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Leads Sniper Admin</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-              লাইসেন্স ম্যানেজমেন্ট পোর্টাল ও ফায়ারবেস কন্ট্রোল প্যানেল
+            <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Leads Sniper Portal</h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+              লাইসেন্স ম্যানেজমেন্ট ও কন্ট্রোল প্যানেল
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* User ID / Email */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-2">
-                Admin Master Passcode
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                User ID / Username
               </label>
               <div className="relative">
                 <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                  <Lock className="w-5 h-5" />
+                  <User className="w-4 h-4" />
+                </div>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="Enter User ID (Default: admin)"
+                  className="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* Password */}
+            <div>
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5">
+                Password
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                  <Lock className="w-4 h-4" />
                 </div>
                 <input
                   type="password"
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter passcode (e.g. leadsniper@admin2026)"
-                  className="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl pl-11 pr-4 py-3 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
-                  autoFocus
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter Password"
+                  className="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-all"
                   required
                 />
               </div>
@@ -80,10 +147,10 @@ export default function LoginGate({ onAuthenticated }) {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold py-3 px-4 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+              className="w-full bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 transition-all disabled:opacity-50 text-xs tracking-wider uppercase mt-2"
             >
               {isLoading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
               ) : (
                 <>
                   <span>লগইন করুন</span>
@@ -93,9 +160,9 @@ export default function LoginGate({ onAuthenticated }) {
             </button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800/80 text-center">
-            <p className="text-xs text-slate-500">
-              ডিফল্ট মাস্টার পাসকোড: <code className="text-indigo-600 dark:text-indigo-400 font-mono bg-slate-100 dark:bg-slate-950 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-800">leadsniper@admin2026</code>
+          <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800/80 text-center">
+            <p className="text-[11px] text-slate-400">
+              সুরক্ষিত লাইসেন্স ও ক্লাউড ডেটাবেস কন্ট্রোল প্যানেল
             </p>
           </div>
         </div>
