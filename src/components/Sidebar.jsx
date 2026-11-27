@@ -51,44 +51,49 @@ export default function Sidebar({
     { id: 'analytics', label: 'Analytics', icon: BarChart3 }
   );
 
-  const menuItems = baseMenuItems;
-
   const handleSelectTab = (id) => {
     setActiveTab(id);
     if (onCloseMobile) onCloseMobile();
   };
 
   const sidebarContent = (
-    <div className="flex flex-col justify-between h-full">
-      {/* Top Section */}
+    <div className="flex flex-col justify-between h-full bg-[#0D0F15] text-slate-300 select-none">
+      {/* Top: Brand & Nav */}
       <div>
-        {/* Brand / Logo */}
-        <div className="p-5 sm:p-6 pb-6 flex items-center justify-between">
+        {/* Brand Header */}
+        <div className="p-5 pb-5 flex items-center justify-between border-b border-[#1A1D27]">
           <div className="flex items-center gap-3">
-            <div className="w-7 h-7 rounded-lg bg-[#C8F532] flex items-center justify-center text-black font-black text-xs shadow-lg shadow-[#C8F532]/20">
-              <span className="tracking-tighter font-extrabold text-sm">::</span>
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-[#090A0F] font-black shadow-md shadow-emerald-500/20">
+              <span className="font-mono text-sm leading-none tracking-tighter">LS</span>
             </div>
             <div>
-              <span className="font-extrabold text-white text-base tracking-wider uppercase font-['Plus_Jakarta_Sans',sans-serif]">
+              <div className="text-xs font-bold text-white tracking-wider uppercase font-mono">
                 LEADS SNIPER
-              </span>
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center gap-1.5 mt-0.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Cloud Console</span>
+              </div>
             </div>
           </div>
 
-          {/* Close button for mobile */}
           {onCloseMobile && (
             <button
               onClick={onCloseMobile}
-              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#22242A]"
+              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-[#1A1D27]"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Navigation Menu */}
-        <nav className="px-4 space-y-1.5">
-          {menuItems.map((item) => {
+        {/* Primary Navigation */}
+        <div className="px-3 py-4 space-y-1">
+          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Workspace
+          </div>
+
+          {baseMenuItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
 
@@ -96,23 +101,23 @@ export default function Sidebar({
               <button
                 key={item.id}
                 onClick={() => handleSelectTab(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-xs font-semibold transition-all ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-[#C8F532] text-black shadow-md shadow-[#C8F532]/20 font-bold'
-                    : 'text-slate-400 hover:text-white hover:bg-[#22242A]'
+                    ? 'bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/20 shadow-sm'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#151822]'
                 }`}
               >
-                <div className="flex items-center gap-3">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-black' : 'text-slate-400'}`} />
+                <div className="flex items-center gap-2.5">
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-emerald-400 stroke-[2.2]' : 'text-slate-500 stroke-[1.8]'}`} />
                   <span>{item.label}</span>
                 </div>
 
                 {item.badge !== undefined && item.badge > 0 && (
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold font-mono ${
                       isActive
-                        ? 'bg-black text-[#C8F532]'
-                        : 'bg-[#C8F532] text-black'
+                        ? 'bg-emerald-400 text-black'
+                        : 'bg-[#1C202B] text-slate-400'
                     }`}
                   >
                     {item.badge}
@@ -121,12 +126,12 @@ export default function Sidebar({
               </button>
             );
           })}
+        </div>
 
-          {/* Quick Action Tools in Sidebar */}
-          <div className="pt-5 pb-2 px-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Tools &amp; Actions
-            </span>
+        {/* Quick Tools */}
+        <div className="px-3 pt-2 space-y-1">
+          <div className="px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Operations
           </div>
 
           <button
@@ -134,10 +139,10 @@ export default function Sidebar({
               onOpenCreate();
               if (onCloseMobile) onCloseMobile();
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#22242A] transition-all"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#151822] transition-all"
           >
-            <Sparkles className="w-4 h-4 text-[#C8F532]" />
-            <span>New License</span>
+            <Sparkles className="w-4 h-4 text-emerald-400 stroke-[1.8]" />
+            <span>Create License</span>
           </button>
 
           <button
@@ -145,10 +150,10 @@ export default function Sidebar({
               onOpenBulk();
               if (onCloseMobile) onCloseMobile();
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#22242A] transition-all"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#151822] transition-all"
           >
-            <UserCheck className="w-4 h-4 text-indigo-400" />
-            <span>Bulk Generator</span>
+            <UserCheck className="w-4 h-4 text-cyan-400 stroke-[1.8]" />
+            <span>Batch Generator</span>
           </button>
 
           <button
@@ -156,10 +161,10 @@ export default function Sidebar({
               onOpenTester();
               if (onCloseMobile) onCloseMobile();
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#22242A] transition-all"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#151822] transition-all"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span>License Tester</span>
+            <CheckCircle2 className="w-4 h-4 text-indigo-400 stroke-[1.8]" />
+            <span>License Validator</span>
           </button>
 
           <button
@@ -167,42 +172,42 @@ export default function Sidebar({
               onOpenGuide();
               if (onCloseMobile) onCloseMobile();
             }}
-            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-[#22242A] transition-all"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-[#151822] transition-all"
           >
-            <BookOpen className="w-4 h-4 text-amber-400" />
-            <span>Setup Guide</span>
+            <BookOpen className="w-4 h-4 text-amber-400 stroke-[1.8]" />
+            <span>Setup &amp; Config</span>
           </button>
-        </nav>
+        </div>
       </div>
 
-      {/* Bottom User Profile Section */}
-      <div className="p-4 border-t border-[#26282E] space-y-3">
-        <button
-          onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-400 hover:text-rose-400 hover:bg-rose-950/20 rounded-xl transition-all"
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Log Out</span>
-        </button>
-
+      {/* Bottom Profile / Account */}
+      <div className="p-3 border-t border-[#1A1D27] space-y-2">
         <div
           onClick={onOpenSettings}
-          className="flex items-center justify-between p-2 rounded-xl bg-[#202127] hover:bg-[#282a32] cursor-pointer transition-all border border-transparent hover:border-slate-700"
-          title="আইডি ও পাসওয়ার্ড পরিবর্তন করুন"
+          className="flex items-center justify-between p-2 rounded-xl bg-[#141620] hover:bg-[#1A1D2B] cursor-pointer transition-all border border-[#202434]"
+          title="Account security & credentials"
         >
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-400 to-indigo-500 flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-inner">
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center font-bold text-[11px] shrink-0 font-mono">
               {userName ? userName.slice(0, 2).toUpperCase() : 'JD'}
             </div>
             <div className="overflow-hidden">
-              <div className="text-xs font-bold text-white truncate">{userName || 'Joy Dev'}</div>
+              <div className="text-xs font-semibold text-white truncate">{userName || 'Joy Dev'}</div>
               <div className="text-[10px] text-slate-400 truncate">
-                {userRole === 'reseller' ? 'Reseller Partner' : 'Super Administrator'}
+                {userRole === 'reseller' ? 'Partner Account' : 'Root Administrator'}
               </div>
             </div>
           </div>
           <Settings className="w-3.5 h-3.5 text-slate-400 hover:text-white shrink-0" />
         </div>
+
+        <button
+          onClick={onLogout}
+          className="w-full flex items-center justify-center gap-2 px-3 py-1.5 text-[11px] font-medium text-slate-400 hover:text-rose-400 hover:bg-rose-950/20 rounded-lg transition-all"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Sign Out</span>
+        </button>
       </div>
     </div>
   );
@@ -210,21 +215,18 @@ export default function Sidebar({
   return (
     <>
       {/* Desktop Persistent Sidebar */}
-      <aside className="hidden md:flex w-64 bg-[#18191D] text-slate-300 flex-col justify-between shrink-0 min-h-screen border-r border-[#26282E] select-none sticky top-0 h-screen">
+      <aside className="hidden md:flex w-60 shrink-0 min-h-screen border-r border-[#1A1D27] sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Drawer (with backdrop) */}
+      {/* Mobile Drawer */}
       {isMobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex animate-fadeIn">
-          {/* Backdrop */}
           <div
             onClick={onCloseMobile}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
           />
-
-          {/* Sliding Drawer */}
-          <aside className="relative w-72 max-w-[85vw] bg-[#18191D] text-slate-300 flex flex-col justify-between h-full border-r border-[#26282E] shadow-2xl z-10 overflow-y-auto">
+          <aside className="relative w-64 max-w-[85vw] h-full shadow-2xl z-10 overflow-y-auto">
             {sidebarContent}
           </aside>
         </div>

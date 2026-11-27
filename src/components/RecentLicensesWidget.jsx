@@ -1,111 +1,97 @@
-import React from 'react';
-import { Pencil, User } from 'lucide-react';
+import React, { useState } from 'react';
+import { Copy, Check, ExternalLink, ShieldCheck } from 'lucide-react';
 
-export default function RecentLicensesWidget({ licenses, onViewAll, onEdit }) {
+export default function RecentLicensesWidget({ licenses = [], onViewAll, onEdit }) {
+  const [copiedKey, setCopiedKey] = useState(null);
   const recent = licenses.slice(0, 5);
+
+  const handleCopy = (key, e) => {
+    e.stopPropagation();
+    navigator.clipboard.writeText(key);
+    setCopiedKey(key);
+    setTimeout(() => setCopiedKey(null), 2000);
+  };
 
   const getProductTag = (prod) => {
     switch (prod) {
-      case 'all': return '3-in-1 Bundle';
-      case 'leads_sniper_pro': return 'Google Maps';
-      case 'yellowpages_scraper': return 'Yellowpages';
-      case 'google_search_scraper': return 'Google Search';
-      default: return 'Standard';
+      case 'all': return { label: '3-in-1 Bundle', bg: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' };
+      case 'leads_sniper_pro': return { label: 'Google Maps', bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' };
+      case 'yellowpages_scraper': return { label: 'Yellowpages', bg: 'bg-amber-500/10 text-amber-400 border-amber-500/20' };
+      case 'google_search_scraper': return { label: 'Google Search', bg: 'bg-orange-500/10 text-orange-400 border-orange-500/20' };
+      case 'domain_email_extractor': return { label: 'Domain Email', bg: 'bg-sky-500/10 text-sky-400 border-sky-500/20' };
+      default: return { label: 'Standard', bg: 'bg-slate-500/10 text-slate-400 border-slate-500/20' };
     }
   };
 
-  const getInitials = (name) => {
-    if (!name) return 'U';
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-    return name.slice(0, 2).toUpperCase();
-  };
-
-  const colors = [
-    'from-indigo-500 to-purple-500',
-    'from-emerald-500 to-teal-500',
-    'from-amber-500 to-orange-500',
-    'from-cyan-500 to-blue-500',
-    'from-rose-500 to-pink-500',
-  ];
-
   return (
-    <div className="bg-white dark:bg-[#1A1B22] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+    <div className="bg-white dark:bg-[#11131A] border border-slate-200/80 dark:border-[#1E222D] rounded-2xl p-5 shadow-sm flex flex-col justify-between">
       {/* Header */}
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="text-base font-bold text-slate-900 dark:text-white">
-          Current Licenses
-        </h2>
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-[#1C202B]">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white">Recent Licenses</h2>
+          <p className="text-[11px] text-slate-400">Latest generated keys &amp; activations</p>
+        </div>
         <button
           onClick={onViewAll}
-          className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-[#C8F532] transition-colors"
+          className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
         >
-          View All
+          <span>View all</span>
+          <ExternalLink className="w-3 h-3" />
         </button>
       </div>
 
-      {/* Rows */}
-      <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+      {/* List */}
+      <div className="space-y-2">
         {recent.length === 0 ? (
           <div className="py-8 text-center text-xs text-slate-400">
-            No active licenses yet. Click "+ New License" to issue one.
+            No licenses created yet.
           </div>
         ) : (
           recent.map((lic, idx) => {
-            const isConfirmed = lic.status === 'ACTIVE';
-            const colorGrad = colors[idx % colors.length];
+            const tag = getProductTag(lic.product);
+            const isCopied = copiedKey === lic.key;
+            const deviceCount = lic.activatedDevices?.length || 0;
 
             return (
               <div
                 key={lic.key || idx}
-                className="py-3.5 flex items-center justify-between gap-3 text-xs hover:bg-slate-50/60 dark:hover:bg-slate-800/30 rounded-xl px-2 transition-all"
+                onClick={() => onEdit && onEdit(lic)}
+                className="p-3 rounded-xl bg-slate-50 dark:bg-[#151822] border border-slate-200/70 dark:border-[#1E222D] hover:border-slate-300 dark:hover:border-[#2C3142] cursor-pointer transition-all flex items-center justify-between gap-3 text-xs"
               >
-                {/* Avatar & Customer */}
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-8 h-8 rounded-full bg-gradient-to-tr ${colorGrad} flex items-center justify-center font-bold text-white text-[11px] shrink-0 shadow-sm`}
-                  >
-                    {getInitials(lic.customerName)}
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-slate-900 dark:text-white truncate">
+                      {lic.key}
+                    </span>
+                    <button
+                      onClick={(e) => handleCopy(lic.key, e)}
+                      className="p-1 text-slate-400 hover:text-white rounded"
+                      title="Copy Key"
+                    >
+                      {isCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    </button>
                   </div>
-                  <div className="truncate">
-                    <span className="font-bold text-slate-900 dark:text-white block truncate">
-                      {lic.customerName || 'Anonymous Customer'}
+                  <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                    <span className="text-slate-600 dark:text-slate-300 font-medium truncate">
+                      {lic.customerName || 'Direct Customer'}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {lic.key?.slice(0, 11)}...
-                    </span>
+                    <span>•</span>
+                    <span>{deviceCount} machine{deviceCount !== 1 ? 's' : ''}</span>
                   </div>
                 </div>
 
-                {/* Metadata */}
-                <div className="hidden sm:flex items-center gap-4 text-slate-500 dark:text-slate-400 text-[11px]">
-                  <span>{lic.createdAt ? new Date(lic.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '12:00'}</span>
-                  <span className="font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                    {getProductTag(lic.product)}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border ${tag.bg}`}>
+                    {tag.label}
                   </span>
-                  <span>{lic.maxDevices || 1} Device(s)</span>
-                </div>
-
-                {/* Status & Edit Action */}
-                <div className="flex items-center gap-3">
                   <span
-                    className={`text-[11px] font-semibold ${
-                      isConfirmed
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-rose-600 dark:text-rose-400'
+                    className={`w-2 h-2 rounded-full ${
+                      lic.status === 'ACTIVE'
+                        ? 'bg-emerald-400 shadow-sm shadow-emerald-400/50'
+                        : 'bg-rose-500'
                     }`}
-                  >
-                    {isConfirmed ? 'Confirmed' : 'Suspended'}
-                  </span>
-
-                  <button
-                    onClick={() => onEdit(lic)}
-                    title="Edit License"
-                    className="flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 px-2 py-1 rounded-lg transition-all"
-                  >
-                    <Pencil className="w-3 h-3" />
-                    <span>Edit</span>
-                  </button>
+                    title={lic.status}
+                  />
                 </div>
               </div>
             );
